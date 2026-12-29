@@ -1,0 +1,60 @@
+---
+import Warning from './Warning.astro';
+import {existsSync} from 'node:fs';
+import config from '../../site.config.mjs';
+import '../styles/film.css';
+import { featuredRow } from '../lib/illustration';
+import data from '../data/film.json';
+import {frameAt,descriptiveCounts} from '../scene/timeline';
+import {displayThreshold,filmCaptions} from '../scene/captions';
+const sample = data.samples.find(row => row.id === featuredRow)!;
+const malignant = sample.votes.reduce((sum, v) => sum + v, 0);
+const benign = sample.votes.length - malignant;
+const threshold=displayThreshold(frameAt(config.film.chapters.at(-1)!.still,data.model_names.length));
+const counts=descriptiveCounts(data.samples,threshold);
+const stillNote='At the pictured threshold of '+threshold.toFixed(2)+', recorded malignant and predicted benign: '+counts.missed+'. Recorded benign and predicted malignant: '+counts.falseAlarms+'.';
+const { film } = config;
+const classes = film.chapters.find(c=>c.id==='classes')!;
+const classesNote = filmCaptions(data)(frameAt(classes.still,data.model_names.length)).body;
+const portraits = film.chapters.filter(c => existsSync('public/film/'+c.id+'-portrait.webp')).map(c=>c.id);
+const focus = (film as typeof film & { focus?: string }).focus ?? 'right';
+---
+<section id="film" aria-labelledby="film-title" tabindex="0" data-focus={focus}>
+  <div class="film-screen">
+    <div class="film-art" aria-hidden="true">
+      <picture class="film-poster">
+        <source media="(max-width: 650px) and (orientation:portrait)" srcset="/film/slides-portrait.webp"/>
+        <img src="/film/slides-wide.webp" width="1440" height="900" alt="" fetchpriority="high"/>
+      </picture>
+      <div class="film-stills" data-portraits={portraits.join(' ')}></div>
+    </div>
+    <div class="film-copy">
+      <Warning/><p class="atlas-kicker">Wisconsin diagnostic breast cancer study</p><h1 id="film-title">{config.name}</h1>
+      {film.chapters.map((chapter)=><div class="film-cue" hidden={chapter.id!==film.opening.slug}>
+        <h2>{chapter.id==="slides" ? 'Sample '+sample.id : chapter.title}</h2>
+        {chapter.id === "slides" ? <div class="opening-votes"><p>Each mark is one model’s vote on this sample.</p>
+          <ul><li>{benign} benign votes</li><li>{malignant} malignant votes</li></ul>
+        </div> : <p data-static={chapter.id==="threshold"?stillNote:undefined}>{chapter.id==="threshold"?stillNote:chapter.id==="classes"?classesNote:chapter.detail}</p>}
+      </div>)}
+    </div>
+    <div class="transport">
+      <noscript><p class="static-film">Opening still. Read the film for the full sequence.</p></noscript>
+      <button hidden disabled type="button" data-play aria-label="Pause film">Pause</button>
+      <div class="scrub" hidden>
+        <label for="film-time">Film position</label><output for="film-time">{film.chapters.find(c=>c.id===film.opening.slug)!.label}</output>
+        <input disabled type="range" id="film-time" min="0" max={film.duration} step=".01" value={film.opening.start} aria-valuetext={film.opening.start+' seconds, '+film.chapters.find(c=>c.id===film.opening.slug)!.label}/>
+        <div class="marks" aria-hidden="true">{film.chapters.map(c=><span data-time={c.start}></span>)}</div>
+      </div>
+      {config.pages.story && <a href="#story">Skip to the story</a>}
+      <details class="transcript">
+        <summary>Read the film</summary>
+        <div class="reading" role="region" aria-label="Film transcript" tabindex="0">
+          {film.chapters.map(c=><section><h2>{c.id==="slides" ? 'Sample '+sample.id : c.title}</h2>
+          {c.id==="slides" && <p>{benign} models voted benign and {malignant} voted malignant. Read the marks clockwise from the top, in the model order of the vote atlas below. The row label follows the same sample into the wider field.</p>}
+          <p>{c.id==="classes"?classesNote:`${c.detail} ${c.reading}`} {c.id==="threshold"?stillNote:""}</p><noscript><img loading="lazy" src={'/film/'+c.id+'-wide.webp'} width="480" height="300" alt={c.title}/></noscript></section>)}
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+<script>import '../scripts/film';</script>

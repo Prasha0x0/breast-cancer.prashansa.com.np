@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import Threshold from '../components/Threshold.astro';
+import {summary as s} from '../lib/study';
+---
+<Base title="Threshold lab"><header class="page-intro"><p class="overline">Study instrument · Training split</p><h1>The threshold lab</h1>
+<p>A score becomes a decision when I draw a line. Move it to see which samples change sides. A sample is a dataset record with a class and measurements from a digitized fine needle aspirate image.</p></header>
+<div class="lab-frame"><p>For each of the {s.training} training samples, I averaged {s.repeats} scores from fits that left that sample out. These are out-of-fold scores. A higher threshold requires a higher score for a malignant prediction.</p><Threshold/>
+<section class="prose-page"><h2>Why this view stops at the training set</h2><p>The film describes {s.samples} samples with a separate set of votes. Here I use only the training split to explore choices. Trying settings on the {s.test} held-out samples would use them to choose the rule. The <a href="/paper/#held-out">paper</a> reports the result at the fixed training threshold.</p>
+<p>Hard voting combines class labels. I include it in the vote plate. The lab needs a probability score, which hard voting does not produce.</p></section></div></Base>

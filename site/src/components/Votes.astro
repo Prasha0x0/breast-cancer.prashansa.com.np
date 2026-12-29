@@ -1,0 +1,14 @@
+---
+import {columns,names,rowPath} from '../lib/votes';
+import Specimen from './Specimen.astro';
+import {defaultColumn} from '../lib/specimen';
+import {summary as s} from '../lib/study';
+---
+<figure><div class="vote-layout"><ol class="model-axis" aria-label="Model rows">{names.map((name,i)=><li><span>{String(i+1).padStart(2,'0')}</span><b>{name}</b></li>)}</ol><svg class="vote-field" role="img" aria-labelledby="vote-title vote-desc" viewBox={'0 0 '+columns.length+' '+names.length*10} preserveAspectRatio="none">
+<title id="vote-title">Each model’s vote for every sample</title><desc id="vote-desc">Rows follow the model order in the vote table. Each column is one sample. Unanimous columns are at the left. Columns with closer votes are at the right. Upper teal marks predict benign and lower ochre marks predict malignant.</desc>
+{names.map((_,i)=><g><path class="benign" d={rowPath(i,0)}/><path class="malignant" d={rowPath(i,1)}/></g>)}<line x1={s.unanimous} x2={s.unanimous} y1="0" y2={names.length*10} stroke="currentColor" stroke-width="1"/><g data-column-rule transform={`translate(${defaultColumn+.5} 0)`} aria-hidden="true"><path class="rule-back" d={'M0 0V'+names.length*10}/><path class="rule-front" d={'M0 0V'+names.length*10}/></g></svg></div>
+<div class="vote-legend"><span>Benign vote · upper mark</span><span>Malignant vote · lower mark</span></div>
+<figcaption>Each column is one sample. Row numbers match the model table below. The vertical rule separates {s.unanimous} unanimous columns from {s.disagree} split votes. The closest votes sit at the far right. <a href="/votes.csv" download>Download the full vote table (CSV)</a>.</figcaption></figure>
+<Specimen/>
+<details class="data-summary"><summary>Read the vote table by model</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Counts and vote sequences"><table><caption>Each sequence runs from left to right in plate order. B means benign and M means malignant. The download gives the sample identifiers.</caption><thead><tr><th>Model</th><th>Votes in plate order</th></tr></thead><tbody>{names.map((name,i)=><tr><th scope="row">{String(i+1).padStart(2,'0')} · {name}</th><td class="sequence">{columns.map(c=>c.votes[i]?'M':'B').join('')}</td></tr>)}</tbody></table></div></details>
+<style>.sequence{word-break:break-all;font: .82rem/1.5 monospace;letter-spacing:.08em;min-width:10rem}</style>

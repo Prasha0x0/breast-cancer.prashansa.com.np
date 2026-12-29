@@ -1,0 +1,15 @@
+{
+  "name": "Where fourteen models disagree",
+  "short_name": "Where fourteen models disagree",
+  "description": "Study project, not for medical use. I compare model predictions on the Wisconsin Diagnostic Breast Cancer dataset.",
+  "start_url": "/",
+  "display": "browser",
+  "theme_color": "#f7f5ed",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

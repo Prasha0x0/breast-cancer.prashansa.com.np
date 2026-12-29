@@ -1,0 +1,40 @@
+name: Static atlas
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+env:
+  NODE_USE_SYSTEM_CA: '1'
+  ASTRO_TELEMETRY_DISABLED: '1'
+  WRANGLER_SEND_METRICS: 'false'
+defaults:
+  run:
+    working-directory: site
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/install
+      - run: npm run verify
+      - run: node scripts/check-interactions.mjs
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [mobile, desktop]
+        route: ['/', '/lab/', '/paper/', '/about/', '/404']
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/install
+      - run: npm run build
+      - env:
+          ROUTE: ${{ matrix.route }}
+          PRESET: ${{ matrix.preset }}
+        run: |
+          npm run audit -- --route="$ROUTE" --preset="$PRESET"
+          if [ "$ROUTE" != /404 ]; then
+            npm run audit -- --route="$ROUTE" --preset="$PRESET" --only=lighthouse
+          fi

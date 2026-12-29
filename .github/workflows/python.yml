@@ -1,0 +1,17 @@
+name: Python study
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: astral-sh/setup-uv@ed21f2f24f8dd64503750218de024bcf64c7250a
+        with:
+          version: "0.14.0"
+          python-version: "3.12"
+      - run: uv run --frozen pytest -q
+      - run: uv run --frozen python analysis.py export
+      - run: git diff --exit-code

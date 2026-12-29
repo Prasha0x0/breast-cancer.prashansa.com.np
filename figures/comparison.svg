@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="510" viewBox="0 0 760 510" role="img">
+  <title>How the fold assignments change the count</title>
+  <desc>Lines show the range of correct training predictions. Dots show the mean.</desc>
+  <rect width="760" height="510" fill="#faf8f2" />
+  <g fill="#243739" font-family="sans-serif">
+    <text x="24" y="36" font-size="21">How the fold assignments change the count</text>
+    <text x="24" y="65" font-size="14">Correct samples in each repeat. Line: range. Dot: mean.</text>
+    <line x1="250.0" x2="250.0" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="250.0" y="488" text-anchor="middle" font-size="13">410</text>
+    <line x1="308.125" x2="308.125" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="308.125" y="488" text-anchor="middle" font-size="13">415</text>
+    <line x1="366.25" x2="366.25" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="366.25" y="488" text-anchor="middle" font-size="13">420</text>
+    <line x1="424.375" x2="424.375" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="424.375" y="488" text-anchor="middle" font-size="13">425</text>
+    <line x1="482.5" x2="482.5" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="482.5" y="488" text-anchor="middle" font-size="13">430</text>
+    <line x1="540.625" x2="540.625" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="540.625" y="488" text-anchor="middle" font-size="13">435</text>
+    <line x1="598.75" x2="598.75" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="598.75" y="488" text-anchor="middle" font-size="13">440</text>
+    <line x1="656.875" x2="656.875" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="656.875" y="488" text-anchor="middle" font-size="13">445</text>
+    <line x1="715.0" x2="715.0" y1="86" y2="465" stroke="#d6d6cb" />
+    <text x="715.0" y="488" text-anchor="middle" font-size="13">450</text>
+    <text x="24" y="107" font-size="14">Voting (soft)</text>
+    <line x1="587.125" x2="668.5" y1="102" y2="102" stroke="#487a79" stroke-width="3" />
+    <circle cx="638.8562499999998" cy="102" r="4" fill="#223e42" />
+    <text x="24" y="134" font-size="14">Stacking (LR meta-model)</text>
+    <line x1="587.125" x2="668.5" y1="129" y2="129" stroke="#487a79" stroke-width="3" />
+    <circle cx="638.2749999999997" cy="129" r="4" fill="#223e42" />
+    <text x="24" y="161" font-size="14">PCA(10) + Logistic Regression</text>
+    <line x1="610.375" x2="668.5" y1="156" y2="156" stroke="#487a79" stroke-width="3" />
+    <circle cx="637.6937500000003" cy="156" r="4" fill="#223e42" />
+    <text x="24" y="188" font-size="14">Voting (hard)</text>
+    <line x1="587.125" x2="668.5" y1="183" y2="183" stroke="#487a79" stroke-width="3" />
+    <circle cx="633.625" cy="183" r="4" fill="#223e42" />
+    <text x="24" y="215" font-size="14">Logistic Regression</text>
+    <line x1="587.125" x2="656.875" y1="210" y2="210" stroke="#487a79" stroke-width="3" />
+    <circle cx="626.6499999999997" cy="210" r="4" fill="#223e42" />
+    <text x="24" y="242" font-size="14">SVM (linear)</text>
+    <line x1="587.125" x2="656.875" y1="237" y2="237" stroke="#487a79" stroke-width="3" />
+    <circle cx="608.0500000000002" cy="237" r="4" fill="#223e42" />
+    <text x="24" y="269" font-size="14">SVM (RBF)</text>
+    <line x1="563.875" x2="645.25" y1="264" y2="264" stroke="#487a79" stroke-width="3" />
+    <circle cx="607.46875" cy="264" r="4" fill="#223e42" />
+    <text x="24" y="296" font-size="14">AdaBoost</text>
+    <line x1="540.625" x2="633.625" y1="291" y2="291" stroke="#487a79" stroke-width="3" />
+    <circle cx="580.1499999999997" cy="291" r="4" fill="#223e42" />
+    <text x="24" y="323" font-size="14">KNN</text>
+    <line x1="529.0" x2="610.375" y1="318" y2="318" stroke="#487a79" stroke-width="3" />
+    <circle cx="573.7562500000003" cy="318" r="4" fill="#223e42" />
+    <text x="24" y="350" font-size="14">Random Forest</text>
+    <line x1="505.75" x2="587.125" y1="345" y2="345" stroke="#487a79" stroke-width="3" />
+    <circle cx="541.7875000000003" cy="345" r="4" fill="#223e42" />
+    <text x="24" y="377" font-size="14">Gradient Boosting</text>
+    <line x1="494.125" x2="598.75" y1="372" y2="372" stroke="#487a79" stroke-width="3" />
+    <circle cx="541.2062500000002" cy="372" r="4" fill="#223e42" />
+    <text x="24" y="404" font-size="14">Bagging (decision trees)</text>
+    <line x1="459.25" x2="575.5" y1="399" y2="399" stroke="#487a79" stroke-width="3" />
+    <circle cx="510.9812499999999" cy="399" r="4" fill="#223e42" />
+    <text x="24" y="431" font-size="14">Naive Bayes</text>
+    <line x1="424.375" x2="459.25" y1="426" y2="426" stroke="#487a79" stroke-width="3" />
+    <circle cx="440.06875000000025" cy="426" r="4" fill="#223e42" />
+    <text x="24" y="458" font-size="14">Decision Tree</text>
+    <line x1="284.875" x2="470.875" y1="453" y2="453" stroke="#487a79" stroke-width="3" />
+    <circle cx="384.85000000000025" cy="453" r="4" fill="#223e42" />
+  </g>
+</svg>

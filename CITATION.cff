@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite this study if you use the analysis."
+title: "Where fourteen models disagree"
+authors:
+  - family-names: Tuladhar
+    given-names: Prashansa
+license: MIT
+version: 1.0.0
+repository-code: "https://github.com/Prasha0x0/breast-cancer.prashansa.com.np"

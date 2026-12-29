@@ -1,0 +1,24 @@
+.microscope-viewport { position: relative; }
+.microscope-caption {
+  position: absolute;
+  inset-inline-start: clamp(16px, 4vw, 64px);
+  bottom: clamp(56px, 10vh, 100px);
+  max-width: min(28vw, 25rem);
+  color: #eef0e7;
+  font: 400 clamp(.85rem, 1vw, 1rem)/1.46 Manrope, sans-serif;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #101d20;
+}
+.microscope-caption strong {
+  display: block;
+  margin-bottom: .35em;
+  font: 450 clamp(1.1rem, 2vw, 1.75rem)/1.12 Newsreader, Georgia, serif;
+}
+@media (orientation: portrait) {
+  .microscope-caption {
+    top: 29%;
+    bottom: auto;
+    max-width: min(84vw, 24rem);
+    font-size: .81rem;
+  }
+}

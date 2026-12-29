@@ -1,0 +1,20 @@
+---
+import Illustration from '../components/Illustration.astro';
+import Base from '../layouts/Base.astro';
+import {summary as s} from '../lib/study';
+import config from '../../site.config.mjs';
+---
+<Base title="About the study"><article class="prose-page"><p class="overline">Study notes · Attribution</p><h1>About the atlas</h1>
+<p class="standfirst">I’m Prashansa Tuladhar. In this study I compare model decisions one sample at a time. A sample is a dataset record with a class and measurements from a digitized fine needle aspirate image.</p>
+<section class="illustration-spread"><div><h2>Reading the illustrations</h2>
+<p>I use mean radius to set the size of each outline. Mean concavity measures how deeply an edge bends inward. I use it to draw a more uneven outline when the value is larger.</p>
+<p>When the film shows recorded classes, a teal ring marks a benign sample and a filled ochre centre marks a malignant sample. On the slides those same marks show a model’s vote.</p></div>
+<Illustration/></section>
+<section><h2>Where the samples came from</h2><p>I used the Wisconsin Diagnostic Breast Cancer dataset distributed with scikit-learn. Its {s.features} measurements summarize cell nuclei in digitized images of fine needle aspirates. The UCI catalogue credits William Wolberg, Olvi Mangasarian, Nick Street and W. Street. It lists the data under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+<p><a href={config.links.dataset}>UCI catalogue and citation</a></p></section>
+<section><h2>Working with the study</h2><p>The <a href={config.repo}>repository</a> contains the code under the MIT licence, the sample table and the results used in these pages. The <a href={config.links.notebook}>notebook</a> runs the analysis with the dataset bundled in scikit-learn.</p><p>These counts describe this dataset. A doctor can help with health questions.</p></section></article></Base>
+
+<style>
+  .illustration-spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); }
+  @media (max-width: 720px) { .illustration-spread { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
+</style>

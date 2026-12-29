@@ -1,0 +1,108 @@
+{
+  "models": [
+    {
+      "model": "SVM (RBF)",
+      "cv_accuracy": 0.9758,
+      "cv_recall": 0.9588,
+      "test_accuracy": 0.9737,
+      "test_recall": 0.9524
+    },
+    {
+      "model": "PCA(10) + Logistic Regression",
+      "cv_accuracy": 0.9758,
+      "cv_recall": 0.9529,
+      "test_accuracy": 0.9737,
+      "test_recall": 0.9286
+    },
+    {
+      "model": "Voting (hard)",
+      "cv_accuracy": 0.9758,
+      "cv_recall": 0.9529,
+      "test_accuracy": 0.9649,
+      "test_recall": 0.9286
+    },
+    {
+      "model": "Logistic Regression",
+      "cv_accuracy": 0.9736,
+      "cv_recall": 0.9529,
+      "test_accuracy": 0.9649,
+      "test_recall": 0.9286
+    },
+    {
+      "model": "Stacking (LR meta-model)",
+      "cv_accuracy": 0.9736,
+      "cv_recall": 0.9529,
+      "test_accuracy": 0.9737,
+      "test_recall": 0.9286
+    },
+    {
+      "model": "Voting (soft)",
+      "cv_accuracy": 0.9736,
+      "cv_recall": 0.9471,
+      "test_accuracy": 0.9737,
+      "test_recall": 0.9286
+    },
+    {
+      "model": "Gradient Boosting",
+      "cv_accuracy": 0.967,
+      "cv_recall": 0.9471,
+      "test_accuracy": 0.9649,
+      "test_recall": 0.9048
+    },
+    {
+      "model": "SVM (linear)",
+      "cv_accuracy": 0.967,
+      "cv_recall": 0.9412,
+      "test_accuracy": 0.9561,
+      "test_recall": 0.881
+    },
+    {
+      "model": "AdaBoost",
+      "cv_accuracy": 0.967,
+      "cv_recall": 0.9412,
+      "test_accuracy": 0.9825,
+      "test_recall": 0.9524
+    },
+    {
+      "model": "KNN",
+      "cv_accuracy": 0.9648,
+      "cv_recall": 0.9176,
+      "test_accuracy": 0.9561,
+      "test_recall": 0.9048
+    },
+    {
+      "model": "Bagging (decision trees)",
+      "cv_accuracy": 0.9626,
+      "cv_recall": 0.9412,
+      "test_accuracy": 0.9737,
+      "test_recall": 0.9286
+    },
+    {
+      "model": "Random Forest",
+      "cv_accuracy": 0.9604,
+      "cv_recall": 0.9353,
+      "test_accuracy": 0.9737,
+      "test_recall": 0.9286
+    },
+    {
+      "model": "Naive Bayes",
+      "cv_accuracy": 0.9385,
+      "cv_recall": 0.9118,
+      "test_accuracy": 0.9211,
+      "test_recall": 0.8571
+    },
+    {
+      "model": "Decision Tree",
+      "cv_accuracy": 0.9077,
+      "cv_recall": 0.8529,
+      "test_accuracy": 0.9211,
+      "test_recall": 0.8333
+    }
+  ],
+  "grid": {
+    "C": 1,
+    "gamma": "scale",
+    "kernel": "rbf",
+    "cv_f1": 0.967
+  }
+}

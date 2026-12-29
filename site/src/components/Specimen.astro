@@ -1,0 +1,43 @@
+---
+import { columns, names } from '../lib/votes';
+import { specimens, defaultColumn, sharedErrors, className, dotPath } from '../lib/specimen';
+const sample = specimens[defaultColumn];
+const votes = columns[defaultColumn].votes;
+const malignant = votes.reduce((sum,v)=>sum+v,0);
+---
+<section class="inspection" aria-label="Read one sample" data-specimens={JSON.stringify(specimens)}>
+  <div class="column-control" hidden>
+    <label for="plate-column">Inspect a column</label>
+    <output for="plate-column" id="plate-position">{defaultColumn+1} of {specimens.length}</output>
+    <input type="range" id="plate-column" min="1" max={specimens.length} value={defaultColumn+1} step="1"/>
+    <p>Point to a column, drag the slider or use its arrow keys.</p>
+  </div>
+  <div class="specimen-sheet" id="specimen-view" tabindex="-1">
+    <div class="specimen-intro">
+      <h3>Sample <span data-id>{sample.id}</span></h3>
+      <p>Recorded class <strong data-recorded>{className(sample.recorded)}</strong></p>
+      <p class="vote-counts"><b data-benign>{names.length-malignant}</b> benign votes<br/><b data-malignant>{malignant}</b> malignant votes</p>
+    </div>
+    <figure class="component-inset">
+      <svg viewBox="0 0 360 230" role="img" aria-labelledby="space-title space-desc">
+        <title id="space-title">Location of the selected sample</title>
+        <desc id="space-desc">The same projection of the first three principal components as the film. The crosshair marks the selected sample among the recorded classes.</desc>
+        <path class="pca-benign" d={dotPath(0)}/><path class="pca-malignant" d={dotPath(1)}/>
+        <g class="pca-target" transform={`translate(${sample.x} ${sample.y})`}>
+          <path d="M-14 0h7m14 0h7M0 -14v7m0 14v7"/><circle r="6.8"/><circle r="2"/>
+        </g>
+      </svg>
+      <figcaption>The crosshair follows the column. Teal rings mark recorded benign samples. Ochre dots mark recorded malignant samples.</figcaption>
+      <dl class="pc-values">{sample.pc.map((v,i)=><div><dt>PC {i+1}</dt><dd>{v.toFixed(2)}</dd></div>)}</dl>
+    </figure>
+    <div class="vote-register"><h4>Votes for this sample</h4>
+      <ol>{names.map((name,i)=><li><span>{name}</span><b data-vote={votes[i]}>{className(votes[i])}</b></li>)}</ol>
+    </div>
+  </div>
+  <p class="sr-only" role="status" aria-atomic="true" data-announcement></p>
+  <aside class="shared-errors"><h3>Where every vote differed from the record</h3>
+    <div><p>On these {sharedErrors.length} samples all {names.length} models gave the same classification, and it differed from the class in the dataset. Agreement alone could not show me which votes were correct.</p>
+    <ul>{sharedErrors.map(index=><li><span>Sample {specimens[index].id}</span><small>Recorded {className(specimens[index].recorded)} · voted {className(1-specimens[index].recorded)}</small><a hidden href="#specimen-view" data-column={index} aria-label={'Inspect sample '+specimens[index].id}>Inspect sample</a></li>)}</ul></div>
+  </aside>
+</section>
+<script>import '../scripts/specimen';</script>

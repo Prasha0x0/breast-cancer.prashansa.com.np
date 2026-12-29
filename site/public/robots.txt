@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://breast-cancer.prashansa.com.np/sitemap.xml

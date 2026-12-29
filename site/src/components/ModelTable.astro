@@ -1,0 +1,7 @@
+---
+import {modelRows,summary,pct,range} from '../lib/study';
+---
+<div class="table-wrap" tabindex="0" role="region" aria-label="Model comparison, scroll horizontally for earlier test recall">
+<table class="model-table"><caption>Accuracy and counts across {summary.repeats} assignments of the same {summary.training} training samples. Paired differences subtract the RBF model on the same split.</caption>
+<thead><tr>{['Model','Earlier accuracy','Repeat mean','Correct per repeat','Difference from RBF','Earlier test recall'].map(label=><th scope="col">{label}</th>)}</tr></thead>
+<tbody>{modelRows.map(r=><tr><th scope="row">{r.model}</th><td>{pct(r.earlier.cv_accuracy,2)}</td><td>{pct(r.mean_accuracy,2)}</td><td>{range(r.repeat_correct)}</td><td>{range(r.paired_correct_minus_rbf)}</td><td>{pct(r.earlier.test_recall)}</td></tr>)}</tbody></table></div>

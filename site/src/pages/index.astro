@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import Film from '../components/Film.astro';
+import ModelTable from '../components/ModelTable.astro';
+import Components from '../components/Components.astro';
+import Threshold from '../components/Threshold.astro';
+import Votes from '../components/Votes.astro';
+import {summary as s,pct,highestEarlier} from '../lib/study';
+import components from '../data/components.json';
+import grid from '../data/earlier-grid.json';
+---
+<Base><Film/><article id="story">
+<section class="folio"><div class="spread"><header><p class="plate-no">Plate I · Measurements</p><h2>Thirty measurements that repeat themselves</h2>
+<p>Radius and perimeter measure different things about the same outline. Here their correlation is {components.correlation[0][2].toFixed(3)}. A value close to one means they tend to rise together.</p></header>
+<div><p class="standfirst">I can describe much of the variation in these images with a few combinations of measurements.</p>
+<p>I first centre each measurement and scale it by its standard deviation. Principal components are new directions through those standardized measurements. The first three account for {pct(s.first_three_variance)} of the variation. I use them to place each sample in the film.</p><Components/></div></div></section>
+<section class="folio washed"><div class="wideplate"><p class="plate-no">Plate II · Model comparison</p><h2>Fourteen models, almost one answer</h2>
+<p>The support vector machine with a radial basis function (RBF), logistic regression on principal components and hard voting tied at {pct(highestEarlier,2)} accuracy in the saved comparison. The saved ranking puts the RBF model first by recall. It measures how many malignant samples a model classified as malignant.</p>
+<p>I repeated stratified cross-validation, keeping class proportions similar across {s.folds} folds. Changing the folds changes the counts. These results give me no single best model.</p><ModelTable/></div></section>
+<section class="folio atlas-plate" id="vote-atlas"><div class="wideplate"><p class="plate-no">Plate III · Vote atlas</p><header><h2>The samples in between</h2><span class="overline">{s.models} models × {s.samples} samples</span></header>
+<p>Read down a column to follow one sample through every model. At the left the rows match. Near the right, bands break into short marks.</p>
+<Votes/><p>All models classified {s.all_correct} samples correctly. On {s.majority_wrong}, a majority disagreed with the recorded class. I used separate folds across the whole dataset for this plate and the film. Each vote comes from a fit that excluded that sample.</p></div></section>
+<section class="folio washed"><div class="spread"><header><p class="plate-no">Plate IV · Training scores</p><h2>Two kinds of mistakes</h2>
+<p>In this study, malignant samples that were missed are records with a malignant class that the model classified as benign. The other error is a benign record classified as malignant. Move the line to see how the two counts change.</p>
+<a href="/lab/">Explore the threshold lab →</a></header><Threshold mini/></div></section>
+<section class="folio"><div class="spread"><header><p class="plate-no">Plate V · Held-out evidence</p><h2>What a test with {s.test} samples can say</h2></header>
+<div><p class="standfirst">One malignant sample changes recall by {(s.test_recall_step*100).toFixed(1)} percentage points.</p><p>The held-out set contains {s.test_malignant} malignant samples. I kept it out of the slider so it could answer a different question. How did the rule chosen on training samples behave on the held-out records?</p><a href="/paper/#held-out">Read the counts and interval →</a></div></div></section>
+<section class="folio washed"><div class="spread"><header><p class="plate-no">Study notes · Corrections</p><h2>What I had wrong before</h2></header><div>
+<p>I called {s.components_95} principal components “features”. Each component combines all {s.features} measurements. It takes {s.components_95} components to retain at least 95% of their variation.</p>
+<p>Inside each training fold, I fit the scaler and any component transformation on the rows used to train the model. I then score that model’s own predictions on the rows left out. The table includes the linear support vector machine.</p>
+<p>The saved comparison lists an RBF kernel with C of {grid.C} and gamma set to <code>{grid.gamma}</code>. The reported search settings match the defaults.</p>
+<p class="atlas-end"><a href="/paper/">Read the paper</a><a href="/about/">About the samples</a></p></div></div></section>
+</article></Base>

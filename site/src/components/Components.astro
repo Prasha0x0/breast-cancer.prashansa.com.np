@@ -1,0 +1,9 @@
+---
+import data from '../data/components.json';
+import {pct,summary} from '../lib/study';
+const vals=data.cumulative_variance.slice(0,summary.components_95);
+---
+<figure><svg class="chart" viewBox="0 0 480 185" role="img" aria-labelledby="var-title var-desc"><title id="var-title">Variation retained as I add components</title><desc id="var-desc">The height of each bar shows the combined fraction of variation up to that component. It rises quickly at first.</desc>
+{vals.map((v,i)=><g><rect x={10+46*i} y={150-125*v} width="25" height={125*v} fill={i<3?'var(--teal)':'var(--line)'}/><text x={22+46*i} y="170" text-anchor="middle">{i+1}</text></g>)}<line x1="4" x2="473" y1="150" y2="150" class="guide"/></svg>
+<figcaption>Combined variation retained, in component order. The first three bars correspond to the dimensions in the film.</figcaption></figure>
+<details class="data-summary"><summary>Read the component values</summary><table><thead><tr><th>Components</th><th>Variation retained</th></tr></thead><tbody>{vals.map((v,i)=><tr><th scope="row">{i+1}</th><td>{pct(v)}</td></tr>)}</tbody></table></details>

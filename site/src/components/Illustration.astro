@@ -1,0 +1,56 @@
+---
+import film from '../data/film.json';
+import { featuredRow, outlineRadius } from '../lib/illustration';
+const sample = film.samples.find(row => row.id === featuredRow)!;
+const recorded = sample.malignant ? 'malignant' : 'benign';
+const cx = 139, cy = 130, scale = 3.9;
+function point(angle: number) {
+  const radius = outlineRadius(sample, angle) * scale;
+  return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+}
+const outline = Array.from({length: 180}, (_, i) =>
+  (i ? 'L' : 'M') + point(i * Math.PI / 90).map(n => n.toFixed(2)).join(' ')
+).join(' ') + 'Z';
+const edge = point(-Math.PI / 3);
+---
+<figure class="illustration">
+  <figcaption><span>Dataset row {sample.id}</span><strong>One sample, enlarged</strong></figcaption>
+  <svg viewBox="0 0 432 250" role="img" aria-labelledby="specimen-title specimen-desc">
+    <title id="specimen-title">An illustrated outline for dataset row {sample.id}</title>
+    <desc id="specimen-desc">Mean radius {sample.mean_radius} sets the overall size. Mean concavity {sample.mean_concavity} sets the depth of the bends. The centre shows the recorded class, {recorded}.</desc>
+    <defs><radialGradient id="specimen-wash" cx=".36" cy=".36" r=".72">
+      <stop stop-color="var(--paper)"/><stop offset=".8" stop-color="var(--wash)"/><stop offset="1" stop-color="var(--line)"/>
+    </radialGradient></defs>
+    <path d={outline} fill="url(#specimen-wash)" class="rim"/>
+    <path d={outline} transform={`translate(${cx*.06} ${cy*.06}) scale(.94)`} class="inner"/>
+    <path class="guide" d={`M${edge.join(' ')} L229 42 H255 M${cx} ${cy} H${cx+sample.mean_radius*scale} L229 103 H255 M${cx+4} ${cy+5} L229 188 H255`}/>
+    <circle cx={cx} cy={cy} r="6" class:list={['centre',{filled:sample.malignant}]}/>
+    <g class="labels">
+      <text x="265" y="42">Mean concavity</text><text x="265" y="65" class="value">{sample.mean_concavity}</text>
+      <text x="265" y="103">Mean radius</text><text x="265" y="126" class="value">{sample.mean_radius}</text>
+      <text x="265" y="188">Recorded class</text><text x="265" y="212" class="value">{recorded}</text>
+    </g>
+  </svg>
+  <p>I drew this outline from the sample’s measurements. The dataset supplies the measurements and recorded class.</p>
+</figure>
+<style>
+  .illustration { margin: 0; padding: clamp(1rem, 2vw, 2rem); background: var(--wash); border-block: 3px double var(--line); }
+  figcaption { padding: 0; border: 0; color: var(--ink); }
+  figcaption span { color: var(--muted); font-size: .84rem; }
+  figcaption strong { display: block; font: 450 clamp(1.7rem,3vw,2.7rem)/1.2 var(--display); }
+  svg { display: block; width: 100%; }
+  .rim, .inner { stroke: var(--muted); }
+  .inner, .guide { fill: none; }
+  .guide { stroke: var(--ink); stroke-width: 1; }
+  .labels { fill: var(--ink); font: 16px var(--font); }
+  .value { font: 21px var(--display); }
+  .centre { fill: var(--wash); stroke: var(--teal); stroke-width: 2; }
+  .centre.filled { fill: var(--ochre); stroke: var(--ochre); }
+  p { margin: 0; padding-top: .6rem; border-top: 1px solid var(--line); font-size: .9rem; }
+  @media (max-width: 480px) {
+    .illustration { padding-inline: 0; }
+    figcaption, p { padding-inline: .8rem; }
+    .labels { font-size: 21px; }
+    .value { font-size: 24px; }
+  }
+</style>

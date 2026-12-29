@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import Calibration from '../components/Calibration.astro';
+import ModelTable from '../components/ModelTable.astro';
+import {summary as s,pct,rule,highestEarlier} from '../lib/study';
+import film from '../data/film.json';
+import { featuredRow } from '../lib/illustration';
+import agreement from '../data/test-agreement.json';
+import thresholds from '../data/thresholds.json';
+import calibration from '../data/calibration.json';
+import config from '../../site.config.mjs';
+const sample = film.samples.find(row => row.id === featuredRow)!;
+const positiveVotes = sample.votes.reduce((sum,v) => sum+v,0);
+const {training,test}=rule;
+const trainingSteps=thresholds[rule.model as keyof typeof thresholds];
+const bin=calibration[rule.model as keyof typeof calibration].bins[0];
+---
+<Base title="Study paper"><article class="paper"><p class="overline">Study paper · Prashansa Tuladhar</p>
+<h1>Where fourteen models disagree</h1><p class="standfirst">Several classifiers reach similar accuracy on one dataset. Looking at the samples behind those percentages shows how a choice of threshold changes the two kinds of mistakes.</p>
+<p class="screen-only"><a href="/paper/breast-cancer.pdf" download>Download the paper (PDF)</a>. Study project, not for medical use.</p>
+<section><h2>Measurements and folds</h2><p>A sample is a dataset record with a class and measurements from a digitized fine needle aspirate image. I used the Wisconsin Diagnostic Breast Cancer dataset from scikit-learn. It contains {s.samples} samples ({s.malignant} malignant and {s.benign} benign) with {s.features} measurements each. I split the samples by recorded class to keep the proportions similar across {s.training} training and {s.test} held-out records.</p>
+<p>I compared models on {s.repeats} assignments to {s.folds} folds in the training split. Each fit used only its training folds for scaling and component analysis. I counted correct predictions on the rows left out, then compared counts within the same repeat. Repeats reuse the same samples.</p></section>
+<section><h2>The descriptive view</h2><p>For the film I standardized all {s.samples} samples together. The first three components account for {pct(s.first_three_variance)} of the variation. K-Means grouped all the samples by their measurements alone. For the film I named each group after its most frequent recorded class. Its adjusted Rand index is {s.kmeans_ari.toFixed(3)}, a measure of agreement with the recorded classes after allowing for chance.</p>
+<p>In separate whole-dataset folds, {sample.votes.length-positiveVotes} models voted benign and {positiveVotes} voted malignant on row {sample.id}, the opening sample. Across the dataset all models agreed on {s.unanimous} samples. On {s.all_wrong} of those samples, all {s.models} votes differed from the recorded class. These descriptive votes are separate from the held-out evaluation.</p></section>
+<section class="print-part"><p class="overline">Evidence · Repeated comparison</p><h2>How the counts move</h2>
+<p>In the saved comparison, the RBF support vector machine, the component-based logistic regression and hard voting tied at {pct(highestEarlier,2)} accuracy. The saved ranking puts the RBF model first by recall. The repeated results below show how much the number of correct classifications can change with the folds.</p>
+<ModelTable/><p>All fourteen models were correct on the same {agreement.all_correct} of {s.test} held-out samples at their ordinary decision rules. A majority disagreed with the recorded class on {agreement.majority_wrong}.</p></section>
+<section class="print-part" id="held-out"><p class="overline">Evidence · Fixed threshold</p><h2>A rule chosen on training scores</h2>
+<p>I used the RBF model for this example because it was among the earlier tied models. I fixed the rule before evaluating this threshold. I averaged the out-of-fold probabilities for each training sample. I tested thresholds in steps of {(trainingSteps[1].threshold-trainingSteps[0].threshold).toFixed(2)} and chose the highest one that reached {pct(rule.target_recall,0)} recall on the training scores. This gave a threshold of {rule.threshold.toFixed(2)}. Of those records, {training.fn} recorded as malignant were predicted benign, and {training.fp} recorded as benign were predicted malignant.</p>
+<p>I then fitted the model on the full training split and applied the fixed threshold once to the held-out split. This was a retrospective study. I could not verify which rows were in the earlier test set.</p>
+<table><caption>Held-out counts at the fixed threshold, {s.test} samples</caption><thead><tr><th>Recorded class</th><th>Classified benign</th><th>Classified malignant</th></tr></thead><tbody><tr><th scope="row">Malignant</th><td>{test.fn}</td><td>{test.tp}</td></tr><tr><th scope="row">Benign</th><td>{test.tn}</td><td>{test.fp}</td></tr></tbody></table>
+<p>Recall was {pct(test.recall)} ({s.test_malignant} malignant samples, 95% Wilson interval {pct(rule.recall_ci95[0])} to {pct(rule.recall_ci95[1])}). The interval describes sampling uncertainty for a fixed model. This study uses one dataset and gives no independent check in another setting.</p></section>
+<section><h2>How well do the scores match?</h2><p>Among the {bin.n} samples in the lowest training bin, the mean score was {pct(bin.mean_probability)} and {pct(bin.malignant_fraction)} were malignant. Bins with few samples give less precise fractions.</p><Calibration/></section>
+<p>Dataset and licence: <a href={config.links.dataset}>UCI Wisconsin Diagnostic Breast Cancer</a>, CC BY 4.0. <a href={config.repo}>Code and exported results</a>.</p></article></Base>

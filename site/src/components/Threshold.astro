@@ -1,0 +1,41 @@
+---
+import {rule,countLabels,summary as s,pct} from '../lib/study';
+import {models,modelURL,trainingData,type Model} from '../lib/training-data';
+import {rocPath,scorePoints} from '../lib/threshold';
+interface Props {mini?:boolean}
+const {mini=false}=Astro.props;
+const start=rule.model as Model, data=trainingData(start), points=scorePoints(data);
+const index=data.rows.findIndex(r=>r.threshold===rule.threshold), row=data.rows[index], cost=data.costs.find(c=>c.weight===1)!;
+const entries=Object.entries(countLabels) as [keyof typeof countLabels,string][];
+---
+<section aria-label="Training threshold explorer" class:list={['instrument',{mini}]} data-explorer data-samples-count={data.ids.length} data-weights-count={data.costs.length} data-model-url={modelURL(start)} data-mini={String(mini)}>
+<noscript><p>{mini ? 'These counts show the fixed training threshold. ' : 'The charts show the fixed training threshold. Enable JavaScript to use the controls. '}<a href="/paper/#held-out">Read the held-out result in the paper.</a></p></noscript>
+{!mini && <div class="controls-row"><label for="model">Choose scores to load</label><select id="model" disabled>{models.map(m=><option selected={m===start} value={modelURL(m)}>{m}</option>)}</select></div>}
+<p role="status" class="annotation load-status" data-loading></p>
+<p class="annotation">Scores for <strong data-current-model>{start}</strong> · {s.training} training samples · average out-of-fold scores</p>
+{!mini && <figure><svg class="score-chart" viewBox="0 0 620 112" role="img" aria-labelledby="dot-title dot-desc"><title id="dot-title">Training samples by probability score</title><desc id="dot-desc">The upper row of rings shows recorded benign samples. The lower row of filled dots shows malignant samples. Scores increase from zero on the left to one on the right. The vertical line is the current threshold.</desc>
+{points.map((p,i)=><circle class={'dot '+Boolean(data.malignant[i])} cx={p.x} cy={p.y} r="2.4"/>)}<line class="score-line" x1={12+596*row.threshold} x2={12+596*row.threshold} y1="5" y2="106"/></svg>
+<figcaption>Each mark is a training sample. Top row, benign (open rings). Bottom row, malignant (filled dots). Marks at or to the right of the line count as malignant predictions.</figcaption></figure>}
+<div class="controls-row"><label for="threshold">Probability threshold</label><span class="big-value" data-value>{row.threshold.toFixed(2)}</span></div>
+<input id="threshold" type="range" min="0" max={data.rows.length-1} step="1" value={index} aria-valuetext={row.threshold.toFixed(2)} disabled/>
+<dl>{entries.filter(([k])=>!mini||k==='fn'||k==='fp').map(([k,label])=><div><dt>{label}</dt><dd data-count={k}>{row[k]}</dd></div>)}</dl>
+{!mini && <>
+<div class="lab-secondary">
+<div class="cost"><h2>Counting the costs</h2><p>This slider weights one kind of model error on the training records. A larger weight counts a malignant record predicted benign more heavily.</p>
+<div class="controls-row"><label for="weight">Weight for malignant records predicted benign</label><span class="big-value" data-weight>{cost.weight}</span></div>
+<input id="weight" type="range" min={data.costs[0].weight} max={data.costs.at(-1)!.weight} step="1" value={cost.weight} disabled/>
+<p data-cost>At this weight, the smallest weighted count occurs at {cost.threshold.toFixed(2)}.</p>
+<p class="annotation">Moving this slider applies that threshold. I add the count of benign records predicted malignant to the weighted count of malignant records predicted benign. When settings tie, I keep the highest threshold.</p></div>
+<figure><svg class="chart" viewBox="0 0 320 198" role="img" aria-labelledby="roc-title roc-desc"><title id="roc-title">Recall against false positive rate</title><desc id="roc-desc">The ROC curve traces the rates at every threshold. The circle marks the current setting.</desc><path class="guide" d="M44 18V153H294 M44 153L294 18"/><path class="curve" data-roc d={rocPath(data.rows)}/><circle class="point" data-roc-point cx={44+250*row.false_alarm_rate} cy={153-135*row.recall} r="5"/>
+<text x="45" y="13">Recall</text><text x="40" y="171">0</text><text x="280" y="171">100%</text><text x="147" y="190">False positive rate</text></svg>
+<figcaption>Recall is the share of malignant samples classified as malignant. The false positive rate is the share of benign samples classified as malignant.</figcaption>
+<table><caption>Current point on the ROC curve</caption><thead><tr><th>False positive rate</th><th>Recall</th></tr></thead><tbody><tr><td data-far>{pct(row.false_alarm_rate)}</td><td data-recall>{pct(row.recall)}</td></tr></tbody></table>
+</figure></div>
+<details class="data-summary" data-rates><summary>Read the full ROC curve</summary><div class="score-table table-wrap" tabindex="0" role="region" aria-label="Thresholds and rates"><table><thead><tr><th>Threshold</th><th>False positive rate</th><th>Recall</th></tr></thead><tbody data-rate-rows>{data.rows.map(r=><tr><th scope="row">{r.threshold.toFixed(2)}</th><td>{pct(r.false_alarm_rate)}</td><td>{pct(r.recall)}</td></tr>)}</tbody></table></div></details>
+<details class="data-summary" data-samples><summary>Read sample scores and their spread</summary><p>Each standard deviation describes the spread across {s.repeats} out-of-fold scores. The row number identifies a sample in the dataset.</p><noscript><p>The training data download below includes all sample scores.</p></noscript><div class="score-table table-wrap" tabindex="0" role="region" aria-label="Training scores"><table><thead><tr><th>Sample row</th><th>Recorded class</th><th>Mean score</th><th>Standard deviation</th></tr></thead><tbody data-score-rows></tbody></table></div></details>
+<p><a data-download href={modelURL(start)} download>Download training scores, counts and rates for <span data-download-model>{start}</span> (JSON)</a></p>
+</>}
+<p role="status" aria-live="polite" class="sr-only" data-status></p>
+</section>
+<script>import '../scripts/threshold';</script>
+<style>.load-status:empty{margin:0}.score-table{max-height:22rem}</style>
