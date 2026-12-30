@@ -2,6 +2,8 @@
 
 **Study project, not for medical use.**
 
+[Live site](https://breast-cancer.prashansa.com.np) · [WIA hub](https://wia.prashansa.com.np) · [Portfolio](https://prashansa.com.np)
+
 A sample is a dataset record with a class and measurements from a digitized fine needle aspirate image.
 
 ![Range of correct predictions for each model across repeated splits](figures/comparison.svg)
