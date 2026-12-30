@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {frameAt, loopTime, chapters, descriptiveCounts, sampleAt, framing} from '../src/scene/timeline.ts';
+import {frameAt, loopTime, chapters, descriptiveCounts, sampleAt, framing, slidePose} from '../src/scene/timeline.ts';
 import {project, samplePosition, scoreX} from '../src/scene/projection.ts';
 
 const read = file => JSON.parse(readFileSync(new URL('../src/data/'+file+'.json',import.meta.url)));
@@ -89,8 +89,8 @@ test('the opening stack returns, registers and reveals split votes before the th
   assert.equal(at(0).glass,1);
   assert.equal(at(0).spread,1);
   assert.equal(at(4.9).glass,0);
-  assert.equal(at(16.4).spread,1);
-  assert.equal(at(19.95).spread,0);
+  assert.equal(at(3.45).spread,0);
+  assert.equal(at(19.95).spread,1);
   assert.equal(at(19.95).inspection,1);
   assert.equal(at(22.8).glass,0);
   for(let tick=0;tick<=250;tick++) {
@@ -108,20 +108,26 @@ test('seeking preserves the threshold at its pictured time',()=>{
 
 test('the selected sample opens with its measured outline and votes in model order', async () => {
   const { featuredRow, outlineRadius } = await import('../src/lib/illustration.ts');
-  const { specimenFraming } = await import('../src/scene/timeline.ts');
   const sample = film.samples.find(r => r.id === featuredRow);
   assert.ok(sample.votes.includes(0) && sample.votes.includes(1));
   assert.equal(sample.votes.length, film.model_names.length);
   assert.equal(sample.votes.filter(Boolean).length * 2, sample.votes.length);
   assert.ok(Math.abs(outlineRadius(sample, -sample.id/3) -
     sample.mean_radius * (1 + sample.mean_concavity)) < 1e-9);
-  assert.equal(at(0).closeup, at(25).closeup);
-  assert.equal(at(1.35).closeup, 1);
-  assert.equal(at(3.3).closeup, 0);
-  for (const [w,h] of [[1440,900],[960,540],[390,844],[320,568]]) {
-    const {x,y,radius} = specimenFraming(w,h,false);
-    assert.ok(x - radius > (w > 650 ? w*.45 : 0) && x + radius < w);
-    assert.ok(y - radius*1.23 - 12 > (w > 650 ? 72 : 105));
-    assert.ok(y + radius < (w > 650 ? h - 72 : h*.76));
+});
+
+test('plates close in sequence without overtaking and reopen on the disputed rows',()=>{
+  for(let step=0;step<=2*n;step++){
+    const f={...at(0),spread:step/(2*n)};
+    const poses=film.model_names.map((_,i)=>slidePose(f,i,n));
+    const gaps=poses.slice(1).map((p,i)=>p.y-poses[i].y);
+    assert.ok(gaps.every(gap=>gap>=0));
+    assert.ok(gaps.filter(gap=>gap>1e-7 && gap<5.6/(n-1)-1e-7).length<=1);
+    assert.ok(poses.slice(1).every((p,i)=>poses[i].z-p.z>=.094-1e-9));
   }
+  for(let i=0;i<n;i++){
+    assert.deepEqual(slidePose(at(0),i,n),slidePose(at(25),i,n));
+    assert.equal(slidePose(at(3.45),i,n).angle,0);
+  }
+  assert.equal(at(19.65).inspection,1);
 });

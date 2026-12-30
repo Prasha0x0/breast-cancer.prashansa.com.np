@@ -1,48 +1,33 @@
 import * as THREE from "three";
-import { slideAtlas } from "./slide-atlas";
-import { featuredRow } from "../lib/illustration";
-import { project } from "./projection";
-import type { FilmData, Frame } from "./timeline";
+import { featuredRow, outlineRadius } from "../lib/illustration";
+import {
+  printPositions,
+  disputeTexture,
+  markRadius,
+  markStroke,
+  textureWidth,
+  textureHeight,
+} from "./vote-print";
+import { plateGeometry } from "./plate-geometry";
+import { frameAt, slidePose, type FilmData, type Frame } from "./timeline";
 
-const width = 7.5;
-const height = 2.5;
-const textureWidth = 1024;
-const textureHeight = 344;
+const width = 7.5,
+  height = 2.6;
+const teal = "#92d6c9",
+  ochre = "#f0c787",
+  white = "#f3f2dc";
 
-// A stain and the ink on its slide share one texture. All models use the
-// same projection, limits and drawing order to keep the samples registered.
 function printSlides(data: FilmData) {
-  const rows = data.samples
-    .map((sample) => ({
-      sample,
-      point: project(sample.pc[0], sample.pc[1], sample.pc[2]),
-      split: sample.votes.some((v) => v !== sample.votes[0]),
-    }))
-    .sort((a, b) => b.point.depth - a.point.depth);
-  const xs = rows.map((r) => r.point.x),
-    ys = rows.map((r) => r.point.y);
-  const xmin = Math.min(...xs),
-    xmax = Math.max(...xs);
-  const ymin = Math.min(...ys),
-    ymax = Math.max(...ys);
-
-  const localPositions = new Map<number, THREE.Vector3>();
-  for (const { sample, point } of rows) {
-    const x = 205 + (741 * (point.x - xmin)) / (xmax - xmin);
-    const y = 312 - (278 * (point.y - ymin)) / (ymax - ymin);
-    localPositions.set(
+  const rows = printPositions(data.samples);
+  const positions = new Map<number, THREE.Vector3>();
+  for (const { sample, u, v } of rows) {
+    positions.set(
       sample.id,
-      new THREE.Vector3(
-        width * (x / textureWidth - 0.5),
-        height * (0.5 - y / textureHeight),
-        0,
-      ),
+      new THREE.Vector3((u - 0.5) * width, (v - 0.5) * height, 0),
     );
   }
-  const focus = localPositions.get(featuredRow)!;
-
-  const textures = [...data.model_names, "Agreement"].map((name, model) => {
-    const merged = model === data.model_names.length;
+  const record = rows.find((r) => r.sample.id === featuredRow)!.sample;
+  const textures = data.model_names.map((name, model) => {
     const surface =
       typeof OffscreenCanvas === "undefined"
         ? document.createElement("canvas")
@@ -50,293 +35,336 @@ function printSlides(data: FilmData) {
     surface.width = textureWidth;
     surface.height = textureHeight;
     const ctx = surface.getContext("2d")!;
-    const ordinal = merged ? "Σ" : String(model + 1).padStart(2, "0");
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#1e393b";
-    ctx.font = "56px serif";
-    ctx.fillText(ordinal, 90, 167);
-    ctx.fillRect(43, 185, 94, 1.5);
-    ctx.font = "14px sans-serif";
-    const words = name.split(" ");
-    const lines: string[] = [""];
-    words.forEach((word) => {
-      const last = lines.length - 1;
-      if (lines[last] && ctx.measureText(lines[last] + " " + word).width > 148)
-        lines.push(word);
-      else lines[last] = (lines[last] + " " + word).trim();
-    });
-    lines.forEach((line, i) => ctx.fillText(line, 90, 212 + i * 20));
-    // The small accession number stays exposed along the upper bevel.
-    ctx.fillStyle = "#d6e7df";
-    ctx.font = "18px monospace";
-    ctx.fillText(ordinal, 983, 25);
-    for (const { sample, split } of rows) {
-      const local = localPositions.get(sample.id)!;
-      const x = (local.x / width + 0.5) * textureWidth;
-      const y = (0.5 - local.y / height) * textureHeight;
-      const r = 0.31 * sample.mean_radius * (merged && !split ? 0.74 : 1);
-      const vote = merged ? sample.votes[0] : sample.votes[model];
-      if (merged && split) {
-        const glow = ctx.createRadialGradient(x, y, r * 0.35, x, y, r * 2.45);
-        glow.addColorStop(0, "rgba(251,250,227,.88)");
-        glow.addColorStop(0.55, "rgba(234,246,231,.39)");
-        glow.addColorStop(1, "rgba(234,246,231,0)");
-        ctx.fillStyle = glow;
-        ctx.fillRect(x - r * 2.5, y - r * 2.5, r * 5, r * 5);
-      }
+    const vote = record.votes[model];
+    const tint = vote ? ochre : teal;
+    const ordinal = String(model + 1).padStart(2, "0");
+    function mark(
+      x: number,
+      y: number,
+      r: number,
+      filled: boolean,
+      color: string,
+    ) {
       ctx.beginPath();
-      for (let i = 0; i <= 18; i++) {
-        const a = (i * Math.PI) / 9;
-        const radius =
-          r * (1 + sample.mean_concavity * Math.cos(3 * a + sample.id));
-        const px = x + radius * Math.cos(a),
-          py = y + radius * Math.sin(a);
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fillStyle =
-        merged && split
-          ? "#e2e8dc"
-          : vote
-            ? "rgba(240,188,112,.95)"
-            : "rgba(91,194,184,.64)";
-      ctx.fill();
-      ctx.strokeStyle =
-        merged && split ? "#fffae9" : vote ? "#f3d4a0" : "#b1eadb";
-      ctx.lineWidth = vote ? 0.8 : 1.4;
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = markStroke(r);
       ctx.stroke();
-      if (split) {
-        ctx.beginPath();
-        ctx.arc(x, y, r + 1.5, 0, 2 * Math.PI);
-        ctx.strokeStyle = "rgba(244,246,225,.8)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      if (filled) {
+        ctx.fillStyle = color;
+        ctx.fill();
       }
     }
-    const texture = new THREE.CanvasTexture(surface);
-    texture.anisotropy = 2;
-    return texture;
+    // Read from the exposed upper spine even when the plate below is covered.
+    ctx.fillStyle = "#b5c6bc";
+    ctx.fillRect(9, 9, 205, textureHeight - 18);
+    ctx.fillStyle = "#304846";
+    ctx.font = "bold 33px monospace";
+    ctx.fillText(ordinal, 27, 45);
+    mark(181, 32, 13, !!vote, vote ? "#855e30" : "#245c58");
+    ctx.font = "80px Georgia,serif";
+    ctx.fillText(ordinal, 26, 203);
+    ctx.fillRect(26, 228, 151, 2);
+    ctx.font = "20px sans-serif";
+    const words = name.split(" ");
+    let line = "",
+      y = 270;
+    for (const word of words) {
+      if (line && ctx.measureText(line + " " + word).width > 168) {
+        ctx.fillText(line, 26, y);
+        y += 26;
+        line = "";
+      }
+      line = (line + " " + word).trim();
+    }
+    ctx.fillText(line, 26, y);
+    // A magnified outline of this row serves as the registration mark.
+    const x = 336,
+      cy = 196;
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const a = (i * Math.PI) / 60,
+        r = 3.2 * outlineRadius(record, a);
+      const px = x + Math.cos(a) * r,
+        py = cy + Math.sin(a) * r;
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    mark(x, cy, 20, !!vote, tint);
+    ctx.fillStyle = white;
+    ctx.textAlign = "center";
+    ctx.font = "26px monospace";
+    ctx.fillText(String(record.id), x, 106);
+    ctx.fillStyle = tint;
+    ctx.font = "24px sans-serif";
+    ctx.fillText(vote ? "Malignant" : "Benign", x, 303);
+    ctx.fillStyle = "#afc7bd";
+    ctx.fillRect(439, 54, 1.5, 287);
+    ctx.textAlign = "right";
+    ctx.font = "21px monospace";
+    ctx.fillText(ordinal, textureWidth - 28, 37);
+    ctx.globalAlpha = 0.78;
+    for (const { sample } of rows) {
+      const pos = positions.get(sample.id)!;
+      const x = (0.5 + pos.x / width) * textureWidth,
+        y = (0.5 - pos.y / height) * textureHeight;
+      const malignant = Boolean(sample.votes[model]);
+      mark(x, y, markRadius(sample), malignant, malignant ? ochre : teal);
+    }
+    ctx.globalAlpha = 1;
+    // Back-light this one record through every layer at its measured position.
+    const target = positions.get(record.id)!;
+    const px = (0.5 + target.x / width) * textureWidth,
+      py = (0.5 - target.y / height) * textureHeight;
+    const light = ctx.createRadialGradient(px, py, 1, px, py, 34);
+    light.addColorStop(0, tint);
+    light.addColorStop(0.25, vote ? "#f1d39dba" : "#afdaceba");
+    light.addColorStop(1, "rgba(227,238,205,0)");
+    ctx.fillStyle = light;
+    ctx.fillRect(px - 34, py - 34, 68, 68);
+    mark(px, py, 10, !!vote, tint);
+    const tex = new THREE.CanvasTexture(surface);
+    tex.anisotropy = 2;
+    return tex;
   });
-  const composite = textures.pop()!;
-  return { textures, composite, localPositions, focus };
+  return { textures, positions, disputed: disputeTexture(rows) };
 }
 
 const vertex = `
+attribute float band;
 varying vec2 coord;
+varying float edgeBand;
 void main(){
-  coord=uv;
+  coord=uv;edgeBand=band;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
-
 const glass = `
-uniform sampler2D stain;
-uniform sampler2D composite;
-uniform float depth, opacityScale, inspect, labeled;
-varying vec2 coord;
+uniform sampler2D stain, disputed;
+uniform float depth,opacityScale,inspect,lamp,model;
+varying vec2 coord; varying float edgeBand;
 void main(){
   vec2 p=coord;
-  vec2 q=abs((p-.5)*vec2(3.,1.))-vec2(1.479,.479);
-  float distanceToEdge=.021-length(max(q,0.))-min(max(q.x,q.y),0.);
-  float aa=max(fwidth(distanceToEdge),.001);
-  float coverage=smoothstep(-aa,aa,distanceToEdge);
-  if(coverage<.01) discard;
-
-  // A strip light above the right end catches the polished upper lip.
-  float beam=exp(-8.*pow(abs(p.x-.72+.24*(p.y-.5)+depth*.10),2.));
-  float edge=1.-smoothstep(.002,.006+aa,distanceToEdge);
-  float bevel=exp(-abs(distanceToEdge-.012)/(.0025+aa));
-  float glint=edge*(.17+.78*beam*(.34+.66*p.y)) + bevel*.32*beam + edge*.52*smoothstep(.88,.995,p.x)*(.48+.52*p.y);
-  float wash=exp(-10.*pow(abs(p.x+.17*p.y-.75),2.));
-  float frost=1.-smoothstep(.174,.176,p.x);
-  vec3 glassColor=mix(vec3(.075,.16,.18),vec3(.28,.42,.42),wash);
-  vec3 enamel=mix(vec3(.43,.53,.51),vec3(.76,.80,.74),.5*p.y+.5*(1.-depth));
-  vec3 color=mix(glassColor,enamel,frost);
-  float opacity=mix(.32+.19*wash,.88,frost);
-  vec4 ink=mix(texture2D(stain,p),texture2D(composite,p),inspect);
-  ink.a*=mix(smoothstep(.175,.2,p.x)*(1.-smoothstep(.92,.955,p.y)),1.,labeled);
-  color=mix(color,ink.rgb,ink.a);
-  opacity=mix(opacity,1.,ink.a);
-  color=mix(color,vec3(.85,.98,.94),clamp(glint,0.,1.));
-  opacity=max(opacity,glint);
-  gl_FragColor=vec4(color*(1.-.21*depth),coverage*opacity*opacityScale);
+  float beam=1.-smoothstep(.0,.38,abs(p.x+.16*p.y-lamp+.17*depth));
+  float streak=1.-smoothstep(.0,.12,abs(p.x+.16*p.y-lamp+.17*depth));
+  if(edgeBand>.5){
+    vec3 edge=edgeBand<1.5?vec3(.66,.86,.81):edgeBand<2.5?vec3(.10,.34,.33):vec3(.49,.71,.66);
+    gl_FragColor=vec4(mix(edge,vec3(.98,.99,.88),beam*(.35+.52*streak)),opacityScale*.96);
+    return;
+  }
+  vec4 ink=texture2D(stain,p);
+  if(inspect>0. && p.x>.39 && p.y<.90){
+    vec4 mark=texture2D(disputed,p);
+    float packedVotes=floor((model<8. ? mark.r : mark.g)*255.+.5);
+    float malignant=mod(floor(packedVotes/exp2(mod(model,8.))),2.);
+    float pigment=mix(mark.b,1.,malignant);
+    vec3 dye=mix(vec3(.57,.84,.79),vec3(.94,.78,.53),malignant);
+    vec4 lit=vec4(mix(vec3(.94,.98,.84),dye,pigment),mark.a*(.55+.45*pigment));
+    // Blend coverage first. Transparent highlight texels must contribute
+    // no light to the unanimous ink while that ink is fading.
+    float baseCoverage=ink.a*(1.-inspect), splitCoverage=lit.a*inspect;
+    float coverage=baseCoverage+splitCoverage;
+    ink=vec4((ink.rgb*baseCoverage+lit.rgb*splitCoverage)/max(coverage,.00001),coverage);
+  }
+  float bevel=1.-smoothstep(.001,.008,min(min(p.x,1.-p.x)*2.88,min(p.y,1.-p.y)));
+  vec3 pane=mix(vec3(.035,.12,.14),vec3(.34,.48,.45),.16+.56*beam+.19*p.y);
+  vec3 col=mix(pane,ink.rgb,ink.a);
+  col=mix(col,vec3(.83,.95,.87),bevel*(.25+.66*beam));
+  gl_FragColor=vec4(col*(1.-.20*depth),opacityScale*max(.33+.14*beam+.12*streak,max(ink.a,bevel*.8)));
 }`;
 
 export function glassSlides(data: FilmData, standalone: boolean) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
-  camera.position.z = 15;
+  camera.position.z = 16;
+  camera.updateMatrixWorld();
   const group = new THREE.Group();
-  group.rotation.set(-0.48, -0.33, 0.21, "ZXY");
   scene.add(group);
-  const { textures, composite, localPositions, focus } = printSlides(data);
-  const geometry = new THREE.PlaneGeometry(width, height);
-  const faces = textures.map((texture, index) => {
-    const depth = index / Math.max(1, textures.length - 1);
+  const { textures, positions, disputed } = printSlides(data);
+  const geometry = plateGeometry(width, height);
+  const count = data.model_names.length;
+  const faces = textures.map((texture, i) => {
     const material = new THREE.ShaderMaterial({
-      uniforms: {
-        stain: { value: texture },
-        depth: { value: depth },
-        composite: { value: composite },
-        inspect: { value: 0 },
-        labeled: { value: standalone ? 0 : 1 },
-        opacityScale: { value: 1 },
-      },
-      transparent: true,
-      depthWrite: false,
       vertexShader: vertex,
       fragmentShader: glass,
+      uniforms: {
+        stain: { value: texture },
+        disputed: { value: disputed },
+        model: { value: i },
+        depth: { value: i / (count - 1) },
+        opacityScale: { value: 1 },
+        inspect: { value: 0 },
+        lamp: { value: 0.6 },
+      },
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
     });
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set((depth - 0.5) * 1.45, (depth - 0.5) * 4.6, -depth * 2);
-    mesh.renderOrder = textures.length - index;
+    mesh.renderOrder = count - i;
     group.add(mesh);
     return mesh;
   });
-  let batch: ReturnType<typeof slideAtlas> | undefined;
-  let low = false;
-  function setDetail(detail: number) {
-    low = detail <= 0.5;
-    if (low && !batch) {
-      batch = slideAtlas(textures, composite, !standalone);
-      group.add(batch.mesh);
-    }
-    if (batch) batch.mesh.visible = low;
-  }
   const stage = new THREE.ShaderMaterial({
-    transparent: true,
     depthWrite: false,
     depthTest: false,
+    transparent: true,
     uniforms: {
-      fade: { value: 1 },
-      detail: { value: 1 },
-      aspect: { value: 1 },
       center: { value: new THREE.Vector2() },
+      aspect: { value: 1 },
+      fade: { value: 1 },
+      lamp: { value: 0 },
     },
     vertexShader:
       "varying vec2 c;void main(){c=uv;gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `varying vec2 c;uniform float aspect,fade,detail;uniform vec2 center;
+    fragmentShader: `varying vec2 c;uniform vec2 center;uniform float aspect,fade,lamp;
     void main(){
       vec2 p=(c-center)*vec2(aspect,1.);
-      float light=exp(-dot(p,p)*3.);
-      float shadow=exp(-18.*pow(abs(p.x-.1),2.)-80.*pow(abs(p.y+.17),2.));
-      vec3 col=mix(vec3(.033,.073,.084),vec3(.155,.24,.25),light)-shadow*.045;
-      if(detail>.5){
-        float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-        col+=(grain-.5)*.008;
-      }
+      float pool=exp(-dot(p,p)*4.);
+      float stripe=p.y+.16+.10*cos(5.*p.x+lamp)-.14*p.x;
+      float caustic=exp(-stripe*stripe*310.)*exp(-p.x*p.x*15.);
+      vec3 col=mix(vec3(.036,.077,.091),vec3(.16,.25,.25),pool)+vec3(.068,.087,.073)*caustic;
       gl_FragColor=vec4(col,fade);
     }`,
   });
   const background = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), stage);
-  background.frustumCulled = false;
   background.renderOrder = -1;
+  background.frustumCulled = false;
   scene.add(background);
-  scene.updateMatrixWorld(true);
-  camera.updateMatrixWorld();
-  const corners = faces.flatMap((mesh) =>
-    [-1, 1].flatMap((x) =>
-      [-1, 1].map((y) =>
-        mesh.localToWorld(
-          new THREE.Vector3((x * width) / 2, (y * height) / 2, 0),
-        ),
-      ),
-    ),
-  );
-  const centered = new THREE.Vector3(),
-    target = new THREE.Vector3();
+  let low = false,
+    w = 1,
+    h = 1;
+  const bounds = new THREE.Box3(),
+    corner = new THREE.Vector3(),
+    center = new THREE.Vector3();
   const transform = new THREE.Matrix4(),
     clip = new THREE.Vector3();
-  let baseZoom = 1,
-    centerX = 0.715,
-    centerY = 0.49;
-  function resize(w: number, h: number) {
-    const tall = w <= 650 && h > w;
-    centerX = tall || standalone ? 0.5 : w < 900 ? 0.735 : 0.715;
-    centerY = standalone ? 0.5 : tall ? 0.51 : 0.49;
+  const anchor = new THREE.Vector2();
+  const target = new THREE.Vector3();
+  let placeAnchor = true;
+  function arrange(f: Frame) {
+    group.rotation.set(
+      -0.74 + 0.16 * f.inspection,
+      -0.33 + f.tilt,
+      0.19,
+      "ZXY",
+    );
+    for (const [i, face] of faces.entries()) {
+      const pose = slidePose(f, i, count);
+      face.position.set(pose.x, pose.y, pose.z);
+      face.rotation.z = pose.angle;
+      const u = face.material.uniforms;
+      u.opacityScale.value = f.glass;
+      u.inspect.value = f.inspection;
+      u.lamp.value = 0.62 + 0.24 * Math.sin((2 * Math.PI * f.t) / 25);
+    }
+    scene.updateMatrixWorld(true);
+    // Fit the complete stack, including the back corners, in the area beside
+    // the headline. Recompute at each pose so no zoom can carry a label across it.
     camera.aspect = w / h;
     camera.zoom = 1;
     camera.updateProjectionMatrix();
-    const bounds = new THREE.Box3().setFromPoints(
-      corners.map((p) => p.clone().project(camera)),
+    bounds.makeEmpty();
+    for (const face of faces) {
+      for (const x of [-1, 1])
+        for (const y of [-1, 1]) {
+          corner
+            .set((x * width) / 2, (y * height) / 2, 0)
+            .applyMatrix4(face.matrixWorld)
+            .project(camera);
+          bounds.expandByPoint(corner);
+        }
+    }
+    bounds.getCenter(center);
+    const portrait = w <= 650 && h >= w;
+    const compact = portrait && (h <= 660 || 3 * w >= 2 * h) && !standalone;
+    // The short layouts stack the caption, the fan and a two-row transport.
+    // Keep the full fan in the available band, including its registration mark.
+    const top = compact ? Math.min(272, h * 0.48) : 0;
+    const bottom = h - 124;
+    const cx = standalone ? 0.5 : portrait ? 0.5 : 0.729,
+      cy = compact
+        ? 1 - (top + bottom) / (2 * h)
+        : standalone
+          ? 0.5
+          : portrait
+            ? 0.405
+            : 0.49;
+    const regionW = standalone ? 0.89 : portrait ? 0.955 : 0.495;
+    const regionH = compact
+      ? Math.max(1, bottom - top) / h
+      : standalone
+        ? 0.77
+        : portrait
+          ? 0.405
+          : 0.64;
+    camera.zoom = Math.min(
+      (regionW * 2) / (bounds.max.x - bounds.min.x),
+      (regionH * 2) / (bounds.max.y - bounds.min.y),
     );
-    const span = bounds.getSize(new THREE.Vector3()),
-      middle = bounds.getCenter(new THREE.Vector3());
-    baseZoom =
-      Math.min(
-        (tall ? 2.72 : w < 900 ? 0.99 : 1.09) / span.x,
-        (tall ? 0.86 : h < 500 ? 1.18 : 1.43) / span.y,
+    // At resize, measure the pictured location of the selected row in the
+    // opening pose. Keep that location fixed while the plates register.
+    target
+      .copy(positions.get(featuredRow)!)
+      .applyMatrix4(faces[0].matrixWorld)
+      .project(camera);
+    const cxClip = 2 * cx - 1,
+      cyClip = 2 * cy - 1;
+    if (placeAnchor) {
+      anchor.set(
+        cxClip + (target.x - center.x) * camera.zoom,
+        cyClip + (target.y - center.y) * camera.zoom,
       );
-    if (standalone) baseZoom = Math.min(1.76 / span.x, 1.59 / span.y);
-    centered.copy(middle);
-    stage.uniforms.aspect.value = w / h;
-    stage.uniforms.center.value.set(centerX, 1 - centerY);
-  }
-  function arrange(frame: Frame) {
-    const { glass: fade, spread, inspection } = frame;
-    group.rotation.set(
-      -0.48 + 0.27 * inspection,
-      -0.33 + frame.tilt + 0.18 * inspection,
-      0.21 - 0.15 * inspection,
-      "ZXY",
+      placeAnchor = false;
+    }
+    camera.zoom = Math.min(
+      (anchor.x - cxClip + regionW) / (target.x - bounds.min.x),
+      (cxClip + regionW - anchor.x) / (bounds.max.x - target.x),
+      (anchor.y - cyClip + regionH) / (target.y - bounds.min.y),
+      (cyClip + regionH - anchor.y) / (bounds.max.y - target.y),
     );
-    // At low resolution the nearly registered plates cover the same pixels.
-    // Fade the lower layers out sooner while the top plate stays visible.
-    const layerFade = low
-      ? THREE.MathUtils.smoothstep(spread, 0.10, 0.36)
-      : Math.min(1, spread * 7);
-    faces.forEach((face, i) => {
-      const d = face.material.uniforms.depth.value;
-      face.position.set(
-        (d - 0.5) * 1.45 * spread,
-        (d - 0.5) * 4.6 * spread,
-        -d * (0.006 + 1.994 * spread),
-      );
-      face.material.uniforms.opacityScale.value =
-        fade * (1 - .92 * frame.closeup) * (i === 0 ? 1 : layerFade);
-      face.material.uniforms.inspect.value = i === 0 ? inspection : 0;
-      face.visible = !low && face.material.uniforms.opacityScale.value > 0.0001;
-    });
-    if (low) batch!.update(faces);
-    // A dissolve already has the microscope field behind it.
-    background.visible = !low || fade >= 1;
-    stage.uniforms.fade.value = fade;
-    stage.uniforms.detail.value = low ? 0.5 : 1;
-    scene.updateMatrixWorld(true);
-    camera.zoom = 1;
     camera.updateProjectionMatrix();
-    target.copy(focus).applyMatrix4(faces[0].matrixWorld).project(camera);
-    target.lerp(centered, 1 - inspection);
-    camera.zoom = baseZoom * (1 + 0.92 * inspection);
-    camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8] +=
-      target.x * camera.zoom - (2 * centerX - 1);
-    camera.projectionMatrix.elements[9] +=
-      target.y * camera.zoom - (1 - 2 * centerY);
+    camera.projectionMatrix.elements[8] += target.x * camera.zoom - anchor.x;
+    camera.projectionMatrix.elements[9] += target.y * camera.zoom - anchor.y;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     transform
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(faces[0].matrixWorld);
-  }
-  function projectedVote(id: number, model: number) {
-    return clip.copy(localPositions.get(id)!).applyMatrix4(faces[model].matrixWorld).project(camera);
-  }
-  function projectedStain(id: number) {
-    return clip.copy(localPositions.get(id)!).applyMatrix4(transform);
+    background.visible = !low || f.glass >= 1;
+    stage.uniforms.center.value.set(cx, cy);
+    stage.uniforms.aspect.value = w / h;
+    stage.uniforms.fade.value = f.glass;
+    stage.uniforms.lamp.value = 0.6 * Math.sin((2 * Math.PI * f.t) / 25);
   }
   return {
     scene,
     camera,
-    resize,
     arrange,
-    setDetail,
-    projectedStain,
-    projectedVote,
+    resize(width: number, height: number) {
+      w = width;
+      h = height;
+      placeAnchor = true;
+      arrange(frameAt(0, count));
+    },
+    setDetail(detail: number) {
+      low = detail <= 0.5;
+    },
+    projectedVote(id: number, index: number) {
+      return clip
+        .copy(positions.get(id)!)
+        .applyMatrix4(faces[index].matrixWorld)
+        .project(camera);
+    },
+    projectedStain(id: number) {
+      return clip.copy(positions.get(id)!).applyMatrix4(transform);
+    },
     dispose() {
-      batch?.dispose();
-      composite.dispose();
-      textures.forEach((texture) => texture.dispose());
-      faces.forEach((face) => face.material.dispose());
+      disputed.dispose();
+      textures.forEach((t) => t.dispose());
+      faces.forEach((f) => f.material.dispose());
       geometry.dispose();
       background.geometry.dispose();
       stage.dispose();

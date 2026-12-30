@@ -1,6 +1,6 @@
 ---
 import Warning from './Warning.astro';
-import {existsSync} from 'node:fs';
+import {stillFormats} from '../scene/stills';
 import config from '../../site.config.mjs';
 import '../styles/film.css';
 import { featuredRow } from '../lib/illustration';
@@ -16,26 +16,47 @@ const stillNote='At the pictured threshold of '+threshold.toFixed(2)+', recorded
 const { film } = config;
 const classes = film.chapters.find(c=>c.id==='classes')!;
 const classesNote = filmCaptions(data)(frameAt(classes.still,data.model_names.length)).body;
-const portraits = film.chapters.filter(c => existsSync('public/film/'+c.id+'-portrait.webp')).map(c=>c.id);
+const changed = data.samples.filter(row => row.cluster_malignant !== row.malignant).length;
+const shortTitles: Record<string,string> = { classes: 'Recorded classes', threshold: 'Threshold' };
+const shortCopy: Record<string, string> = {
+  measurements: 'Size shows mean radius. Uneven edges show mean concavity.',
+  classes: `Rings show benign samples and filled centres show malignant samples. For ${changed} glowing samples, group and class differ.`,
+};
 const focus = (film as typeof film & { focus?: string }).focus ?? 'right';
 ---
 <section id="film" aria-labelledby="film-title" tabindex="0" data-focus={focus}>
   <div class="film-screen">
     <div class="film-art" aria-hidden="true">
       <picture class="film-poster">
-        <source media="(max-width: 650px) and (orientation:portrait)" srcset="/film/slides-portrait.webp"/>
+        {stillFormats.map(f=><source media={f.media} srcset={'/film/slides-'+f.suffix+'.webp'}/>)}
         <img src="/film/slides-wide.webp" width="1440" height="900" alt="" fetchpriority="high"/>
       </picture>
-      <div class="film-stills" data-portraits={portraits.join(' ')}></div>
+      <div class="film-stills"></div>
     </div>
     <div class="film-copy">
       <Warning/><p class="atlas-kicker">Wisconsin diagnostic breast cancer study</p><h1 id="film-title">{config.name}</h1>
-      {film.chapters.map((chapter)=><div class="film-cue" hidden={chapter.id!==film.opening.slug}>
-        <h2>{chapter.id==="slides" ? 'Sample '+sample.id : chapter.title}</h2>
-        {chapter.id === "slides" ? <div class="opening-votes"><p>Each mark is one model’s vote on this sample.</p>
-          <ul><li>{benign} benign votes</li><li>{malignant} malignant votes</li></ul>
-        </div> : <p data-static={chapter.id==="threshold"?stillNote:undefined}>{chapter.id==="threshold"?stillNote:chapter.id==="classes"?classesNote:chapter.detail}</p>}
-      </div>)}
+      {film.chapters.map(chapter => {
+        const opening = chapter.id === film.opening.slug;
+        const title = opening ? 'Sample ' + sample.id : chapter.title;
+        const shortTitle = shortTitles[chapter.id];
+        const detail = chapter.id === 'threshold' ? stillNote : chapter.id === 'classes' ? classesNote : chapter.detail;
+        const shortDetail = shortCopy[chapter.id];
+        return (
+          <div class="film-cue" hidden={!opening}>
+            <h2>{shortTitle ? <><span class="cue-full">{title}</span><span class="cue-short">{shortTitle}</span></> : title}</h2>
+            {opening ? (
+              <div class="opening-votes">
+                <p><span class="cue-full">I drew one glass slide for each model. The marks around the row number show how they voted.</span><span class="cue-short">I draw one slide per model vote.</span></p>
+                <ul><li>{benign} benign votes</li><li>{malignant} malignant votes</li></ul>
+              </div>
+            ) : (
+              <p data-static={chapter.id === 'threshold' ? stillNote : undefined}>
+                {shortDetail ? <><span class="cue-full">{detail}</span><span class="cue-short">{shortDetail}</span></> : detail}
+              </p>
+            )}
+          </div>
+        );
+      })}
     </div>
     <div class="transport">
       <noscript><p class="static-film">Opening still. Read the film for the full sequence.</p></noscript>
@@ -50,7 +71,7 @@ const focus = (film as typeof film & { focus?: string }).focus ?? 'right';
         <summary>Read the film</summary>
         <div class="reading" role="region" aria-label="Film transcript" tabindex="0">
           {film.chapters.map(c=><section><h2>{c.id==="slides" ? 'Sample '+sample.id : c.title}</h2>
-          {c.id==="slides" && <p>{benign} models voted benign and {malignant} voted malignant. Read the marks clockwise from the top, in the model order of the vote atlas below. The row label follows the same sample into the wider field.</p>}
+          {c.id==="slides" && <p>{benign} models voted benign and {malignant} voted malignant. The numbered slides close around the same row. I drew the central outline from the row’s measurements. Its rings and dots show the votes clockwise from the top, in slide order.</p>}
           <p>{c.id==="classes"?classesNote:`${c.detail} ${c.reading}`} {c.id==="threshold"?stillNote:""}</p><noscript><img loading="lazy" src={'/film/'+c.id+'-wide.webp'} width="480" height="300" alt={c.title}/></noscript></section>)}
         </div>
       </details>

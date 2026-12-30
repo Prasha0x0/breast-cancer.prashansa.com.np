@@ -1,3 +1,4 @@
+import { checkVoteTexture } from "./check-vote-texture.mjs";
 import { checkFeaturedSample } from "./check-featured-sample.mjs";
 import { featuredRow } from "../src/lib/illustration.ts";
 import assert from "node:assert/strict";
@@ -80,6 +81,7 @@ await withBrowser(
         await page.setViewportSize(viewport);
       }
     }
+    await checkVoteTexture(browser, origin, film);
     await checkFeaturedSample(browser, origin, film);
     await checkModelLoading(browser, origin, rule.model);
     await page.goto(origin + "/lab/");

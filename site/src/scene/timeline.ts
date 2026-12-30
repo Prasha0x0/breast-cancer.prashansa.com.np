@@ -41,17 +41,16 @@ export function frameAt(seconds: number, models: number) {
   const reset = 1-ease(23.6,25,t);
   const entrance = ease(0,4.6,t)*reset;
   const votes = ease(15,18.7,t)*reset;
-  // The slides close into register twice. The first dissolve traces the
-  // stains back to their measurements. The second isolates the split votes.
-  const opening = 1-ease(2.5,4.15,t);
+  // The opening closes one gap at a time. The votes chapter reopens the
+  // registered stack as the unanimous records fade from its prints.
+  const opening = 1-ease(3.45,4.65,t);
   const assembly = ease(13.9,15.4,t)*(1-ease(20.2,21.85,t));
   const returnToStart = ease(23.65,24.9,t);
   const glass = opening+assembly+returnToStart;
-  const spread = (1-ease(1.05,3.15,t)) +
-    ease(14.45,16.2,t)*(1-ease(16.65,18.95,t)) + ease(23.7,24.95,t);
-  const inspection = ease(17.65,19.95,t)*(1-ease(21.5,22.2,t));
+  const spread = (1-ease(.45,3.45,t)) +
+    ease(15.25,18.95,t)*(1-ease(21,22,t)) + ease(23.7,24.95,t);
+  const inspection = ease(15.25,18.95,t)*(1-ease(21.5,22.2,t));
   return {
-    closeup: 1-ease(1.35,3.3,t)+ease(23.7,24.95,t),
     glass, spread, inspection, tilt: .033*Math.sin(2*Math.PI*t/duration),
     t, chapter: t===duration ? 0 : chapters.findLastIndex(c => t >= c.start),
     entrance,
@@ -88,7 +87,7 @@ export function descriptiveCounts(samples: Sample[], threshold: number) {
 }
 
 export function framing(w: number, h: number, zoom: number) {
-  const portrait = h > w && w <= 650;
+  const portrait = h >= w && w <= 650;
   // The extrema include the illustrated outlines as well as the sample centres.
   // Keep them inside the part of the field left free by the title and transport.
   const top = portrait ? Math.min(h*.46,320) : Math.min(76,h*.20);
@@ -101,17 +100,19 @@ export function framing(w: number, h: number, zoom: number) {
   };
 }
 
-// Dwell on one sample before its votes settle onto their individual slides.
-export function specimenFraming(width: number, height: number, centered: boolean) {
-  const phone = width <= 650 && height > width;
-  const radius = Math.min(
-    width * (centered ? .32 : phone ? .35 : .18),
-    height * (phone && !centered ? .155 : .31),
-    centered ? Infinity : Math.max(1, (height * (phone ? .403 : .52) - (phone ? 119 : 86)) / 1.23),
-  );
+// Each model has its own interval of motion. The nearest face stays registered
+// while the others close onto it and later fan out from it.
+export function slidePose(frame: Frame, model: number, count: number) {
+  const gaps = Math.max(1, count - 1);
+  // Each gap closes before the next one starts. A seated slide travels with
+  // its neighbours, so their faces never pass through one another.
+  const phase = frame.spread * gaps;
+  const whole = Math.floor(phase);
+  const opened = (Math.min(model, whole) + (model > whole ? ease(0, 1, phase - whole) : 0)) / gaps;
   return {
-    radius,
-    x: width * (centered || phone ? .5 : .71),
-    y: height * (centered ? .5 : phone ? .403 : .52),
+    x: 1.55 * opened,
+    y: 5.6 * opened,
+    z: -model * .094 - 1.1 * opened,
+    angle: .22 * opened,
   };
 }

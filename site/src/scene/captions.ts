@@ -11,7 +11,7 @@ export function filmCaptions(data: FilmData) {
   const benign = sample.votes.length - malignant;
   const chapters=[
     {title:`Sample ${sample.id}`,
-      body:`${benign} models voted benign. ${malignant} voted malignant. Each mark is one vote on the same sample.` },
+      body:`${benign} models voted benign. ${malignant} voted malignant. Each illustrated slide carries one model’s vote on this row.` },
     {title:'Measurements in three dimensions',
       body:'Each outline illustrates a sample in principal component space. Size follows mean radius. Uneven edges follow mean concavity.'},
     {title:'Two groups emerge',

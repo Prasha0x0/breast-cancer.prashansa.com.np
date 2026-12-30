@@ -1,4 +1,5 @@
 import { threadedScene } from "../scene/threaded";
+import { stillFormats } from "../scene/stills";
 import { loopTime } from "../scene/timeline";
 import { hardwareContext, lowPixelRatio } from "../scene/hardware";
 import config from "../../site.config.mjs";
@@ -62,7 +63,6 @@ let raf = 0,
     capture && new URLSearchParams(location.search).get("quality") === "low"
       ? 2
       : 0;
-const phone = matchMedia("(max-width: 650px) and (orientation:portrait)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const scheme = matchMedia("(prefers-color-scheme:dark)");
 const dark = () =>
@@ -77,11 +77,25 @@ const stillImages: HTMLImageElement[] = [];
 let lastBlend = "",
   previousControlTime = -1;
 function loadStill(index: number) {
-  const img = stillImages[index];
-  if (index === 0 || img.hasAttribute("src")) return;
-  const source = img.parentElement?.querySelector("source");
-  if (source) source.srcset = "/film/" + chapters[index].id + "-portrait.webp";
-  img.src = "/film/" + chapters[index].id + "-wide.webp";
+  const placeholder = stillImages[index];
+  if (index === 0 || placeholder.hasAttribute("src")) return;
+  // Assemble the responsive sources before connecting the image. The browser
+  // selects a single candidate, even at the narrow layout boundaries.
+  const picture = document.createElement("picture");
+  const path = "/film/" + chapters[index].id + "-";
+  for (const format of stillFormats) {
+    const source = document.createElement("source");
+    source.media = format.media;
+    source.srcset = path + format.suffix + ".webp";
+    picture.append(source);
+  }
+  const img = new Image();
+  img.alt = "";
+  img.decoding = "async";
+  picture.append(img);
+  img.src = path + "wide.webp";
+  placeholder.replaceWith(picture);
+  stillImages[index] = img;
 }
 function updateCopy() {
   const i = chapters.findLastIndex((c) => time >= c.start);
@@ -151,20 +165,12 @@ function useStills() {
   if (note?.dataset.static) note.textContent = note.dataset.static;
   if (!stillImages.length) {
     const fragment = document.createDocumentFragment();
-    for (const chapter of chapters) {
+    for (let i=0; i<chapters.length; i++) {
       const img = new Image();
       img.alt = "";
       img.decoding = "async";
       stillImages.push(img);
-      const picture = document.createElement("picture");
-      if (stills.dataset.portraits?.split(" ").includes(chapter.id)) {
-        const source = document.createElement("source");
-        source.media = phone.media;
-
-        picture.append(source);
-      }
-      picture.append(img);
-      fragment.append(picture);
+      fragment.append(img);
     }
     stills.append(fragment);
   }
@@ -261,17 +267,24 @@ async function build() {
 }
 function requestTick() {
   if (fallback) {
+    // During a chapter dwell only the transport moves. Wake more often for
+    // the dissolve and land on its boundary even if a timer fires late.
+    const end = chapters[current + 1]?.start ?? duration;
+    const remaining = Math.max(0, (end - time) * 1000);
+    const dwell = remaining - (reduced.matches ? 0 : 350);
+    const delay = dwell > 0 ? Math.min(250, dwell) : Math.min(80, remaining);
+    if (!previous) previous = performance.now();
     stillTimer = window.setTimeout(() => {
       stillTimer = 0;
       animate(performance.now());
-    }, 80);
+    }, Math.max(1, delay));
   } else raf = requestAnimationFrame(animate);
 }
 function animate(now: number) {
   raf = 0;
   if (!active() || !playing()) return;
   const dt = previous ? now - previous : 0;
-  time = loopTime(time + Math.min(100, dt) / 1000);
+  time = loopTime(time + (fallback ? dt : Math.min(100, dt)) / 1000);
   previous = now;
   if (scene && dt > 0 && !capture) {
     samples++;
@@ -286,7 +299,7 @@ function animate(now: number) {
       sampleTotal = 0;
     }
   }
-  if (now - lastDraw >= (tier < 3 ? 1000 / 30 - 1 : 1000 / 24 - 1)) {
+  if (fallback || now - lastDraw >= (tier < 3 ? 1000 / 30 - 1 : 1000 / 24 - 1)) {
     draw();
     lastDraw = now;
   }

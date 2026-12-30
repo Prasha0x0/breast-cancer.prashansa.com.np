@@ -63,7 +63,7 @@ cd breast-cancer.prashansa.com.np
 uv run --frozen python analysis.py run && uv run --frozen pytest -q
 ```
 
-The atlas uses the saved study results. In a fresh fit with the same folds and seeds, I reproduced the model votes and the counts at every slider setting. Some raw probability scores differed slightly from the saved values. [Descriptive votes](results/film.json) · [Training scores](results/oof.json) · [Threshold counts](results/thresholds.json)
+The atlas uses the saved study results. A fresh fit with the same folds and seeds produced the same model votes and counts at every slider setting. Some raw probability scores differed slightly from the saved values. [Descriptive votes](results/film.json) · [Training scores](results/oof.json) · [Threshold counts](results/thresholds.json)
 
 To refresh the figures, README table and site data from the saved results, run `uv run --frozen python analysis.py export`. [Open the notebook in Colab](https://colab.research.google.com/github/Prasha0x0/breast-cancer.prashansa.com.np/blob/main/notebooks/breast-cancer.ipynb)
 

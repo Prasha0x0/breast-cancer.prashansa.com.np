@@ -7,7 +7,7 @@ const text = [
   [
     "Sample votes",
     "One sample, fourteen votes",
-    "I drew one sample from its mean radius and mean concavity. Each mark around it moves to the corresponding model slide.",
+    "I drew the outline on each slide from this sample’s mean radius and mean concavity. Each numbered slide carries a different model’s vote.",
     "Teal rings mark votes for benign. Ochre centres mark votes for malignant. Each vote comes from a fit that excluded that sample.",
   ],
   [
@@ -31,7 +31,7 @@ const text = [
   [
     "Votes",
     `All fourteen agree on ${summary.unanimous} of ${summary.samples}.`,
-    "When the slides meet, the split votes stay pale.",
+    "As the slides fan apart, light stays at the records where votes split.",
     "I bring the matching positions together. A milky outline marks each sample on which the votes split. Even a unanimous vote can differ from the recorded class. The film includes the paper’s held-out rows in its whole-dataset view. The paper reports a separate evaluation.",
   ],
   [

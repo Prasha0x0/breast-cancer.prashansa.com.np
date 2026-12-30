@@ -306,9 +306,6 @@ body.film-page footer {
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .film-screen {
-    padding-top: 58px;
-  }
   .film-copy h1 {
     font-size: clamp(38px, 6vw, 60px);
     margin-bottom: 0.15em;
@@ -329,11 +326,105 @@ body.film-page footer {
 }
 .reading img { max-width: 100%; height: auto; }
 
-/* Preserve the camera composition when a still and the screen have different proportions. */
+/* Each orientation has a full-bleed plate with the same reserved copy area. */
 .film-art { background: #0c1619; }
-#film .film-art picture img { object-fit: contain; }
-@media (max-width:650px) and (max-height:660px) and (orientation:portrait) {
+#film .film-art picture img { object-fit: cover; }
+@media (max-width:650px) and (max-height:660px) and (orientation:portrait),
+       (max-width:650px) and (min-aspect-ratio:2/3) and (orientation:portrait) {
   #film .atlas-kicker { display:none; }
-  #film .film-cue:not(:last-child) p { display:none; }
+  #film .film-copy h1 {
+    font-size: clamp(2rem, 7vw, 2.5rem);
+    max-width: 20ch;
+    margin-bottom: .16em;
+  }
+  #film .film-cue p { line-height: 1.35; }
+  #film .opening-votes ul { margin-top: .35rem; }
   #film .study-note { margin-bottom:.5rem; }
+}
+
+/* Reserve the control slots during module startup so the title and links
+   stay in place when the buttons become available. */
+@media (scripting: enabled) {
+  .mast[data-film-header] :is(#theme-toggle, #still-toggle)[hidden],
+  .transport button[data-play][hidden] {
+    display: inline-flex;
+    visibility: hidden;
+  }
+  .transport .scrub[hidden] {
+    display: flex;
+    visibility: hidden;
+  }
+}
+
+.film-cue .cue-short { display: none; }
+@media (max-width:650px) and (max-height:500px) and (orientation:portrait) {
+  #film { --control-rows: 2; --caption-inset: max(66px, calc(env(safe-area-inset-top) + 64px)); }
+  #film .film-cue { font-size: .85rem; line-height: 1.35; }
+  #film .opening-votes { display: contents; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #film { --control-rows: 1; --caption-inset: max(66px, calc(env(safe-area-inset-top) + 60px)); }
+  #film .film-copy {
+    margin-inline: max(14px, env(safe-area-inset-left));
+    width: min(calc(47% - 14px), 43rem);
+  }
+  #film .film-copy h1 { max-width: none; }
+  #film .film-cue { font-size: .88rem; line-height: 1.32; }
+  #film .opening-votes ul { gap: .2rem .65rem; }
+  #film .scrub { height: 50px; padding-top: 6px; }
+  #film .transport:has(.transcript[open]) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  #film .transport:has(.static-film):has(.transcript[open]) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  #film .transport noscript { grid-column: auto; }
+}
+@media (max-width:650px) and (max-height:500px) and (orientation:portrait),
+       (max-height:500px) and (orientation:landscape) {
+  .film-cue .cue-full { display: none; }
+  .film-cue .cue-short { display: inline; }
+  #film .film-screen { padding-top: var(--caption-inset); }
+  #film .film-copy h1 { margin-bottom: .08em; }
+  #film .study-note { margin-bottom: .2rem; }
+  #film .film-cue :is(h2,p) { display: inline; line-height: inherit; max-width: none; }
+  #film .film-cue h2 { margin-inline-end: .45em; }
+  #film .opening-votes ul { margin-top: .2rem; }
+}
+
+/* Without scripts, short screens keep the transcript in the page flow. */
+@media (scripting: none) and (max-width:650px) and (max-height:500px) and (orientation:portrait),
+       (scripting: none) and (max-height:500px) and (orientation:landscape) {
+  #film .film-screen:has(.transcript[open]) {
+    height: auto;
+    padding-top: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(var(--control-rows), auto) auto;
+  }
+  #film .film-screen:has(.transcript[open]) .film-art {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1 / -2;
+    height: 100svh;
+  }
+  #film .film-screen:has(.transcript[open])::before { height: 100svh; }
+  #film .film-screen:has(.transcript[open]) .film-copy {
+    grid-area: 1 / 1;
+    margin-top: var(--caption-inset);
+  }
+  #film .transport:has(.transcript[open]) {
+    display: grid;
+    grid-column: 1;
+    grid-row: 2 / -1;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  #film .transcript[open] { display: contents; }
+  #film .transcript[open] summary { justify-self: end; }
+  #film .transcript[open]::details-content {
+    grid-column: 1 / -1;
+    grid-row: -2 / -1;
+  }
+  #film .transcript[open] .reading {
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
 }

@@ -48,7 +48,7 @@ export function createField(
   const selected = rows.findIndex(({ sample }) => sample.id === featuredRow);
   const featured = featuredSample(rows[selected].sample);
   function drawFeatured(f: Frame, x: number, y: number) {
-    featured.arrange(f, centered, x, y, slides.projectedVote);
+    featured.arrange(f, x, y, slides.projectedVote, renderer.getPixelRatio());
     renderer.render(featured.scene, featured.camera);
   }
 
@@ -208,7 +208,7 @@ export function createField(
       // use different shader programs and leave the first mixed frame cold.
       const w = width, h = height;
       resize(192, 108);
-      draw(3);
+      draw(4);
       renderer.getContext().finish();
       resize(w, h);
       lowReady = true;

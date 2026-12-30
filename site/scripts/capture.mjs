@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import sharp from 'sharp';
 import config from '../site.config.mjs';
+import {stillFormats} from '../src/scene/stills.ts';
 import { withBrowser } from './preview.mjs';
 const {
   values,
@@ -81,7 +82,8 @@ await withBrowser(
       }
       for (const c of film.chapters) {
         await save(c.still, 1200, 750, 'film/' + c.id + '-wide.webp');
-        await save(c.still, 640, 1384, 'film/' + c.id + '-portrait.webp');
+        for (const {width,height,suffix} of stillFormats)
+          await save(c.still, width, height, 'film/' + c.id + '-' + suffix + '.webp');
       }
     } else if (mode === 'sheet') {
       await size(480, 300);
